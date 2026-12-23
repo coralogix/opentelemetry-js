@@ -1,4 +1,3 @@
-const axios = require("axios");
 const { W3CTraceContextPropagator } = require("@opentelemetry/core");
 const { TracerProvider } = require("@opentelemetry/sdk-trace");
 const { context, propagation, trace, ROOT_CONTEXT } = require("@opentelemetry/api");
@@ -26,13 +25,16 @@ const app = express();
 
 app.use(bodyParser.json());
 
+// The W3C test harness calls back to its local test server.
+const CALLBACK_ORIGIN = "http://127.0.0.1:7777";
+
 // Mount our demo route
 app.post("/verify-tracecontext", (req, res) => {
   context.with(propagation.extract(ROOT_CONTEXT, req.headers), () => {
     Promise.all(
       req.body.map((action) => {
         const callback = new URL(action.url);
-        if (callback.origin !== "http://127.0.0.1:7777") {
+        if (callback.origin !== CALLBACK_ORIGIN) {
           throw new Error("Unsupported W3C harness callback origin");
         }
         const span = tracer.startSpan("propagate-w3c");
@@ -40,18 +42,20 @@ app.post("/verify-tracecontext", (req, res) => {
         context.with(trace.setSpan(context.active(), span), () => {
           const headers = {};
           propagation.inject(context.active(), headers);
-          promise = axios
-            .post(
-              `http://127.0.0.1:7777/${encodeURIComponent(callback.pathname.slice(1))}`,
-
-              [...action.arguments],
-
-              {
-                headers,
-                timeout: 10,
-                maxRedirects: 0,
+          const suite = encodeURIComponent(callback.pathname.slice(1));
+          promise = fetch(`${CALLBACK_ORIGIN}/${suite}`, {
+            method: "POST",
+            headers: { ...headers, "content-type": "application/json" },
+            body: JSON.stringify([...action.arguments]),
+            redirect: "error",
+            signal: AbortSignal.timeout(10),
+          })
+            .then((response) => {
+              if (!response.ok) {
+                throw new Error(`callback failed with status ${response.status}`);
               }
-            )
+              return response.arrayBuffer();
+            })
             .finally(() => {
               span.end();
             });
@@ -60,7 +64,7 @@ app.post("/verify-tracecontext", (req, res) => {
       })
     )
     .then(() => res.send("hello"))
-    .catch((err) => res.status(500).send(err));
+    .catch((err) => res.status(500).send(String(err)));
   });
 });
 
