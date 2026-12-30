@@ -59,7 +59,7 @@
     "access": "public"
   },
   "devDependencies": {
-    "@babel/core": "7.22.9",
+    "@babel/core": "7.29.6",
     "@opentelemetry/api": "1.4.1",
     "@types/mocha": "10.0.1",
     "@types/node": "18.6.5",
@@ -69,7 +69,7 @@
     "lerna": "7.1.3",
     "mocha": "10.2.0",
     "nyc": "15.1.0",
-    "protobufjs-cli": "1.1.1",
+    "protobufjs-cli": "1.3.3",
     "sinon": "15.1.2",
     "ts-loader": "8.4.0",
     "ts-mocha": "10.0.0",
@@ -79,7 +79,7 @@
     "@opentelemetry/api": "^1.0.0"
   },
   "dependencies": {
-    "@opentelemetry/core": "1.15.1",
+    "@opentelemetry/core": "2.8.0",
     "@opentelemetry/otlp-exporter-base": "0.41.1",
     "protobufjs": "^7.2.3"
   },
